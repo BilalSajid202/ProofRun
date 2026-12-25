@@ -3,17 +3,18 @@
   ".agents/skills/verify-evidence/agents/openai.yaml": "a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94",
   ".claude/skills/verify-evidence/SKILL.md": "e83738658f35ebfa4e40c3d36817461301b98b277b879290db7805e840d1df73",
   "ProofRun-SRS.md": "e12be836c6e1d3ca99b8728100873dd8b02c68588211ad6a90b4c8b05c38e148",
-  "README.md": "196db8b39016ad50fc5690492c623821e736faddae921a043972b8b7e38dda57",
+  "README.md": "4a2e6ef875efbb27aab84adfac99c2af702a7061114138b50110b69ee6d33d95",
   "examples/policies/release-v1.json": "9f4ab480df89c1628867beded9304e27d6cd66ba77448add7da5b30400269175",
   "examples/profiles/release.json": "e4335c77d58ac604776a06f8b3f39aac8b140089a11f585ca6f93bbb189c24e4",
   "examples/project/app.py": "ba1a531f581d2e6094e978ed6f7aca7a8d92eeb62c6e7ad73ee692f7f18bc772",
   "examples/project/tests/integration/test_flow.py": "c0839fe757b41865bb0c449338719b5825d1bb016988191ee0b9c161827f59b6",
   "examples/project/tests/unit/test_math.py": "7e7407841989288cdddb7a2bb721e366b0b8ca69025abbdffab32926b9325b2d",
-  "release/ACCEPTANCE.md": "7f8e207835f938962710492a4541c9768dbb0ecc95953fcae957a6de2eccce16",
+  "release/ACCEPTANCE.md": "f950a50cb08eb8a8fd85a39eaa01919a95edc85a41858ce13cee02ff22a460c8",
   "release/NOTICE.md": "7858f605fc152b82c23af631b4589908cd7cd93ff6c174e0e09e723e5d497840",
   "release/OPERATIONS.md": "bd240bb8df1a410b221785ac79a5ef735004fcf7c8f030dda140f7a86854165f",
+  "release/PYPI.md": "b96f77cd2a197616af01be681239947debf8b4346bd9382c703310c9e4a131d7",
   "release/benchmark.json": "e04ccab56716f180f30fbe1253eb69758286d9cef320662f5d0708189248b71f",
-  "release/requirements.lock": "1c12c839139c5a16ad028428c7b904004a021280c82360f57341d4ac2fa7b9c4",
+  "release/requirements.lock": "01a9acea2bc94697ff64566fe387d92f8f4d935bb7fd62c10dab2f06aa3ea46b",
   "tools/check_media.py": "dfede77573e4a1431b53912d487e13d4376d1428a3d1fe0dfd89152dd14fb81b",
-  "wheelhouse/proofrun-1.0.0-py3-none-any.whl": "b6086deb3b199289ff6b96c27c78b79015dcffe7726efd7930d203a0d3b49030"
+  "wheelhouse/proofrun_verifier-1.0.0-py3-none-any.whl": "7fa3c55c8e48b8a435e00f72d047a0e39456f67a40f4caba236966bee73795aa"
 }

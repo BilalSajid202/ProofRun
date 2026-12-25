@@ -4,6 +4,8 @@ ProofRun checks whether local evidence still applies to the files under review. 
 
 ## Offline installation
 
+The distribution name is **proofrun-verifier**. The CLI and Python package are named **proofrun**. The PyPI project called proofrun belongs to another product. Use a separate environment.
+
 Use a fresh CPython 3.11–3.14 environment with pip and Git available locally. Verify the release against a separately trusted inventory before installing. The media include a pure Python wheel and no third-party runtime dependencies.
 
 ```text

@@ -1,6 +1,6 @@
 # ProofRun 1.0.0 candidate verification
 
-The tested wheel SHA-256 is `b6086deb3b199289ff6b96c27c78b79015dcffe7726efd7930d203a0d3b49030`. The development reviewer was Codex on 2026-12-25. Independent release approval remains open. A fixture pass applies only to the environments below. Keep this report with the matching inventory and lock file.
+The original test wheel SHA-256 was `b6086deb3b199289ff6b96c27c78b79015dcffe7726efd7930d203a0d3b49030`. The public distribution uses the distinct name proofrun-verifier and the same Python modules. Its wheel SHA-256 is `7fa3c55c8e48b8a435e00f72d047a0e39456f67a40f4caba236966bee73795aa`. A Windows user installation of the renamed wheel reported the three missing checks, ran them successfully and returned PASS on subsequent verification. The development reviewer was Codex on 2026-12-25. Independent release approval remains open. A fixture pass applies only to the environments below. Keep this report with the matching inventory and lock file.
 
 ## Environments and reproduction
 
