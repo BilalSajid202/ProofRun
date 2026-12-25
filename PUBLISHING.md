@@ -22,3 +22,16 @@ The hosted workflows are maintainer operations for testing and distributing rele
 | Single-file installer | `416c99b9991cc5b5e2a52e05ebe16ddd13715d496f3cd9c643286f92cf2990bd` |
 | Python wheel | `7fa3c55c8e48b8a435e00f72d047a0e39456f67a40f4caba236966bee73795aa` |
 | SHA256SUMS | `754abac5457cda48e69f74636e239be5f0ed967459e9e073a551b6096f385798` |
+
+## PyPI release 1.0.0
+
+The [Trusted Publishing run](https://github.com/BilalSajid202/ProofRun/actions/runs/51836866608) published [proofrun-verifier 1.0.0](https://pypi.org/project/proofrun-verifier/1.0.0/). The PyPI file digest matched the GitHub wheel and the offline lock. A fresh Windows CPython 3.12 environment installed the distribution directly from the public index with the cache disabled and hash verification enabled. The installed CLI reported three missing checks, passed the unit, integration and build checks, verified the pass, and returned three stale results after an edit.
+
+For online installation in a dedicated environment, run:
+
+```sh
+python -m pip install proofrun-verifier==1.0.0
+proofrun --version
+```
+
+For offline use follow the [installation guide](README.md).
