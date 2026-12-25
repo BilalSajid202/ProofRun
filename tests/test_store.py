@@ -2,6 +2,7 @@ import json
 import os
 import time
 from concurrent.futures import ThreadPoolExecutor
+from unittest.mock import patch
 
 from proofrun.config import Invalid, identity, load
 from proofrun.evidence import attempts
@@ -19,8 +20,10 @@ class Store(Project):
 
     def test_concurrent(self):
         expected = self.expected()
-        with ThreadPoolExecutor(max_workers=4) as pool:
+        with patch("proofrun.record.time.time_ns", return_value=time.time_ns()), \
+                ThreadPoolExecutor(max_workers=8) as pool:
             jobs = list(pool.map(lambda _: begin(self.state, expected), range(8)))
+        self.assertEqual(len({header["start_tick"] for _, header in jobs}), len(jobs))
         self.assertEqual(len(list(attempts(self.state, "build"))), 8)
         ordered = sorted(jobs, key=lambda job: (job[1]["start_ns"], job[1]["start_tick"]))
         folder, header = ordered.pop()

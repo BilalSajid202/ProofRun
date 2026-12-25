@@ -42,7 +42,7 @@ def wheel():
 
 
 def inventory(product):
-    paths = [product, ROOT / "README.md", ROOT / "ProofRun-SRS.md"]
+    paths = [product, ROOT / "README.md", ROOT / "ProofRun-SRS.md", ROOT / "tools/check_media.py"]
     for folder in ["examples", ".agents/skills/verify-evidence", ".claude/skills/verify-evidence",
                    "release"]:
         paths.extend(p for p in (ROOT / folder).rglob("*") if p.is_file() and p.name != "inventory.json")

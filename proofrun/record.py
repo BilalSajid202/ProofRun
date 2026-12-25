@@ -6,7 +6,7 @@ import time
 import uuid
 from pathlib import Path
 
-from .config import Corrupt, Invalid, Unavailable, encode, identity
+from .config import Corrupt, Invalid, Unavailable, digest, encode, identity
 from .evidence import directory, review, validate
 from .runner import execute
 from .snapshot import snapshot
@@ -29,8 +29,10 @@ def begin(state, expected):
         directory(path)
     run_id = uuid.uuid4().hex
     folder = parent / run_id
+    # Windows before CPython 3.13 can use a coarse tick for monotonic_ns.
+    # perf_counter is shared across processes on all supported Python versions.
     header = dict(expected, version=1, run_id=run_id, start_ns=time.time_ns(),
-                  start_tick=time.monotonic_ns())
+                  start_tick=time.perf_counter_ns())
     with tempfile.TemporaryDirectory(dir=parent, prefix=".pending-") as temp:
         staging = Path(temp)
         publish(staging / "started.json", header)
@@ -53,12 +55,15 @@ def run(root, spec, policy, state, partial):
         if work.is_relative_to(root):
             raise Unavailable()
         work.mkdir()
-        initial = snapshot(root, ref, outputs, work)
+        copy_manifest = []
+        initial = snapshot(root, ref, outputs, work, copy_manifest=copy_manifest)
         if "INVALID" in review(spec, policy, state, initial).values():
             raise Corrupt()
-        copied = snapshot(work, ref, [], copied=True)
-        if os.name != "nt" and copied != initial:
+        copied = digest(sorted(copy_manifest))
+        del copy_manifest
+        if snapshot(work, ref, [], copied=True) != copied:
             raise Corrupt()
+        own = {}
         for key in spec["required"]:
             folder, header = begin(state, identity(spec, policy, key, initial))
             start = time.monotonic_ns()
@@ -69,7 +74,20 @@ def run(root, spec, policy, state, partial):
             except (OSError, Invalid, Unavailable):
                 outcome.update(status="INVALID", partial=True)
             finish(folder, header, outcome, start)
+            own[key] = outcome
             if outcome["status"] == "INVALID":
                 break
         current = snapshot(root, ref, outputs)
-        return review(spec, policy, state, current, partial)
+        statuses = review(spec, policy, state, current, partial)
+        for key, outcome in own.items():
+            # Another writer may have finished after our check started. Its pass
+            # must never turn this invocation's failure into a successful exit.
+            if statuses[key] == "INVALID":
+                continue
+            if current != initial:
+                statuses[key] = "STALE"
+            elif outcome["status"] in ("FAILED", "INVALID") or statuses[key] == "PASS":
+                statuses[key] = outcome["status"]
+                if outcome["status"] == "FAILED" and outcome["partial"] and key not in partial:
+                    partial.append(key)
+        return statuses

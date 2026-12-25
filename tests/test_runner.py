@@ -1,4 +1,6 @@
+import json
 import os
+import threading
 import unittest
 from unittest.mock import patch
 
@@ -70,6 +72,27 @@ class Docker(Project):
         self.save()
         self.assertNotIn("SECRET", str(self.call(op="run", code=1)))
         self.call(code=1)
+        for path in self.state.rglob("*.json"):
+            self.assertNotIn(b"SECRET", path.read_bytes())
+
+    def test_edit_while_running(self):
+        self.check.update(argv=["/bin/sleep", "2"])
+        self.save()
+        from proofrun.runner import docker
+        threads = []
+
+        def observe(folder, *args, **kwargs):
+            if args[0] == "wait":
+                edit = threading.Timer(0.2, self.source.write_bytes, args=(b"modified",))
+                threads.append(edit)
+                edit.start()
+            return docker(folder, *args, **kwargs)
+
+        with patch("proofrun.runner.docker", observe):
+            result = self.call(op="run", code=3)
+        for thread in threads:
+            thread.join()
+        self.assertEqual(result["codes"], ["PR_STALE"])
 
     def test_faults(self):
         for argv, code in [(["/missing"], 3), (["/bin/sleep", "8"], 3),
@@ -77,6 +100,11 @@ class Docker(Project):
             self.check.update(argv=argv, timeout=2)
             self.save()
             self.call(op="run", code=code)
+            records = [json.loads(p.read_bytes()) for p in self.state.rglob("result.json")]
+            latest = max(records, key=lambda row: row["start_ns"])
+            self.assertEqual(latest["timed_out"], argv[0] == "/bin/sleep")
+            if code == 1:
+                self.assertEqual(latest["exit_status"], 137)
 
     def test_pytest(self):
         self.check.update(kind="pytest", argv=["/usr/local/bin/python", "-m", "pytest"],

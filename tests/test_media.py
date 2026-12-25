@@ -1,10 +1,8 @@
 import json
-import os
 import re
 import subprocess
 import sys
 import unittest
-from pathlib import Path
 from unittest.mock import Mock
 
 from proofrun.cli import CATALOG, EXITS, ORDER, result

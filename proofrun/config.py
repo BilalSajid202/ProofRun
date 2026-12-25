@@ -74,6 +74,19 @@ def linked(info):
     return stat.S_ISLNK(info.st_mode) or bool(getattr(info, "st_file_attributes", 0) & 1024)
 
 
+def executable(command):
+    """Never let Windows search the candidate directory for a host helper."""
+    project = Path.cwd()
+    filename = command + (".exe" if os.name == "nt" else "")
+    for directory in os.get_exec_path():
+        path = Path(directory) / filename
+        if not path.is_absolute() or str(path).startswith(("//", "\\\\")):
+            continue
+        if not path.resolve().is_relative_to(project) and path.is_file() and os.access(path, os.X_OK):
+            return str(path)
+    raise Unavailable()
+
+
 def local(path, project):
     require(path.is_absolute() and not str(path).startswith(("//", "\\\\")))
     require(".." not in path.parts and not path.is_relative_to(project))
@@ -87,6 +100,7 @@ def local(path, project):
 
 
 def locations(root):
+    require(not str(root).startswith(("//", "\\\\")))
     home = Path.home()
     base = (Path(os.environ.get("APPDATA", home / "AppData/Roaming")) if os.name == "nt"
             else home / "Library/Application Support" if sys.platform == "darwin"

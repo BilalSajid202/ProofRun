@@ -99,7 +99,13 @@ def main(argv=None):
     partial = []
     statuses = {}
     ids = []
+    deleting = False
     try:
+        if any(arg in ("-h", "--help", "--version") for arg in argv) and len(argv) != 1:
+            raise Invalid()
+        for flag in ("--format", "--profile", "--summary-only"):
+            if sum(arg.split("=", 1)[0] == flag for arg in argv) > 1:
+                raise Invalid()
         args = parser().parse_args(argv)
         op = args.operation
         if summary and args.format != "json":
@@ -110,6 +116,7 @@ def main(argv=None):
         root = Path.cwd()
         spec, policy, state = load(root, profile)
         if op == "purge":
+            deleting = bool(args.delete)
             ids = purge(state, spec["required"], args.delete)
         elif op == "run":
             statuses = run(root, spec, policy, state, partial)
@@ -128,7 +135,7 @@ def main(argv=None):
         errors.append("PR_ERROR")
     response = result(op, profile, statuses, errors, summary, partial)
     if op == "purge" and not summary:
-        response["scope"].update(run_ids=ids, deleted=bool(ids and args.delete))
+        response["scope"].update(run_ids=ids, deleted=bool(ids and deleting))
     try:
         if sys.stdout is None:
             return 4

@@ -6,7 +6,7 @@ import tempfile
 import time
 from pathlib import Path
 
-from .config import Invalid, Unavailable, decode, digest, exact, matches, read, require
+from .config import Invalid, Unavailable, decode, digest, exact, executable, matches, read, require
 
 HOST = "npipe:////./pipe/docker_engine" if os.name == "nt" else "unix:///var/run/docker.sock"
 DRIVER = Path(__file__).with_name("pytest_driver.py")
@@ -63,7 +63,7 @@ def docker(folder, *args, timeout=30):
            if k in os.environ}
     try:
         return subprocess.run(
-            ["docker", "--config", str(folder), "--host", HOST, *args], check=True,
+            [executable("docker"), "--config", str(folder), "--host", HOST, *args], check=True,
             cwd=folder, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
             stderr=subprocess.DEVNULL, timeout=timeout).stdout.strip()
     except (OSError, subprocess.SubprocessError) as exc:
