@@ -1,0 +1,30 @@
+{
+  "version": "release-v1",
+  "image": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+  "inventory": ["python-3.12", "pytest-8.4.2"],
+  "required": ["unit", "integration", "build"],
+  "outputs": [".pytest_cache", "build"],
+  "checks": {
+    "unit": {
+      "kind": "pytest",
+      "argv": ["/usr/local/bin/python", "-m", "pytest", "tests/unit"],
+      "cwd": ".",
+      "environment": "linux",
+      "tests": ["tests/unit/test_math.py::test_sum"]
+    },
+    "integration": {
+      "kind": "pytest",
+      "argv": ["/usr/local/bin/python", "-m", "pytest", "tests/integration"],
+      "cwd": ".",
+      "environment": "linux",
+      "tests": ["tests/integration/test_flow.py::test_flow"]
+    },
+    "build": {
+      "kind": "exit",
+      "argv": ["/usr/local/bin/python", "-I", "-c", "import pathlib; compile(pathlib.Path('app.py').read_bytes(), 'app.py', 'exec')"],
+      "cwd": ".",
+      "environment": "linux",
+      "timeout": 60
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "ref": "WORKTREE",
+  "required": ["unit", "integration", "build"],
+  "max_age_seconds": 3600,
+  "policy": "release-v1"
+}
