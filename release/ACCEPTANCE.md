@@ -12,6 +12,8 @@ The original test wheel SHA-256 was `b6086deb3b199289ff6b96c27c78b79015dcffe7726
 
 ## Functional acceptance
 
+For the renamed wheel, use `python -I -B tools/test_installed.py` with the installed environment's interpreter. Windows 3.12 passed 33 of 34 tests with only symlink creation skipped. Disconnected Linux 3.11–3.14 passed 30 each, including symlinks, with the four live Docker tests handled by Windows. The installed example and forced recorder exit were also rerun successfully. The earlier and renamed wheels contained byte-identical runtime modules.
+
 | ID | Expected and observed | Result and fixture |
 | --- | --- | --- |
 | PR-01 | Removing a mandatory ID from the request cannot bypass trusted policy. Invalid and optional-only profiles are refused. | Pass, test_verify.test_pinned |
