@@ -12,7 +12,7 @@ root = Path(__file__).resolve().parents[1]
 cli = Path(sys.argv[1]).resolve()
 image = os.environ["PROOFRUN_TEST_IMAGE"]
 with tempfile.TemporaryDirectory() as temp:
-    base = Path(temp)
+    base = Path(temp).resolve()
     for folder in ["project", "profiles", "policies"]:
         shutil.copytree(root / "examples" / folder, base / folder)
     manifest = base / "policies/release-v1.json"

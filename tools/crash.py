@@ -32,7 +32,7 @@ if sys.argv[1:] == ["child"]:
 
 script = Path(__file__).resolve()
 with tempfile.TemporaryDirectory() as tmp:
-    root = Path(tmp)
+    root = Path(tmp).resolve()
     os.environ["PROOFRUN_CONFIG"] = str(script.parents[1] / "examples")
     os.environ["PROOFRUN_STATE"] = str(root / "state")
     previous = Path.cwd()
