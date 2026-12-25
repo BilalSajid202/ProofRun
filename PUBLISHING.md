@@ -10,3 +10,15 @@ The package on PyPI is **proofrun-verifier**. Keep the import and console comman
 6. Compare the PyPI file hash with the offline lock and test installation in an empty environment. If a published version needs correction, release a new version.
 
 The hosted workflows are maintainer operations for testing and distributing releases. End users can operate ProofRun entirely offline.
+
+## GitHub release 1.0.0
+
+[Release v1.0.0](https://github.com/BilalSajid202/ProofRun/releases/tag/v1.0.0) points to [aeaa9c9](https://github.com/BilalSajid202/ProofRun/commit/aeaa9c95f62151bc719960acf4d8ad5596d94957). All five public downloads matched the local files. The [installer workflow](https://github.com/BilalSajid202/ProofRun/actions/runs/51836645256) records platform results. The macOS jobs were queued at publication.
+
+| File | Verified SHA-256 |
+| --- | --- |
+| Windows ZIP | `49fd8acd0e1027a3dfa3f7655c3b95dc6487602e7bdfd1b08fd0698e7a2b889f` |
+| Linux and macOS archive | `7bef5d7efe6b7ca1ec2c20760881ec7521f0afc9f3d99ac26556bb7d7028ad25` |
+| Single-file installer | `416c99b9991cc5b5e2a52e05ebe16ddd13715d496f3cd9c643286f92cf2990bd` |
+| Python wheel | `7fa3c55c8e48b8a435e00f72d047a0e39456f67a40f4caba236966bee73795aa` |
+| SHA256SUMS | `754abac5457cda48e69f74636e239be5f0ed967459e9e073a551b6096f385798` |
