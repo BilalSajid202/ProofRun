@@ -1,0 +1,36 @@
+name: Publish released wheel to PyPI
+on: workflow_dispatch
+permissions: {}
+
+concurrency:
+  group: publish-proofrun-verifier
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.repository == 'BilalSajid202/ProofRun' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: pypi
+      url: https://pypi.org/project/proofrun-verifier/
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Verify the release commit and wheel
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: v1.0.0
+          WHEEL: proofrun_verifier-1.0.0-py3-none-any.whl
+          SHA256: 7fa3c55c8e48b8a435e00f72d047a0e39456f67a40f4caba236966bee73795aa
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$TAG" --jq .sha)" = "$GITHUB_SHA"
+          test "$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)" = false
+          mkdir dist
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern "$WHEEL" --dir dist
+          printf '%s  %s\n' "$SHA256" "dist/$WHEEL" | sha256sum --check --strict
+      - name: Publish the verified wheel using PyPI Trusted Publishing
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086
