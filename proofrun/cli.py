@@ -5,7 +5,8 @@ import sys
 from pathlib import Path
 
 from . import VERSION
-from .config import Invalid, Unavailable, encode, load, name
+from .config import Corrupt, Invalid, Unavailable, encode, load, name
+from .record import run
 from .evidence import STATUSES, review
 from .snapshot import snapshot
 
@@ -25,9 +26,10 @@ CATALOG = {
 }
 
 
-def result(operation, profile=None, statuses=None, errors=(), summary=False):
+def result(operation, profile=None, statuses=None, errors=(), summary=False, partial=()):
     statuses = statuses or {}
     issues = [(code, "") for code in errors]
+    issues.extend(("PR_PARTIAL", key) for key in partial)
     issues.extend((STATUSES[v], k) for k, v in statuses.items() if v != "PASS")
     findings = []
     for code, key in sorted(issues):
@@ -48,8 +50,8 @@ def result(operation, profile=None, statuses=None, errors=(), summary=False):
         return response
     response["findings"] = findings
     response["scope"] = dict(version=VERSION, profile=profile, requested=list(statuses),
-                             completed=[k for k, v in statuses.items() if v in ("PASS", "FAILED")],
-                             skipped=[k for k, v in statuses.items() if v == "INCOMPLETE"],
+                             completed=[k for k, v in statuses.items() if v in ("PASS", "FAILED") and k not in partial],
+                             skipped=[k for k, v in statuses.items() if v == "INCOMPLETE" or k in partial],
                              unavailable=[k for k, v in statuses.items() if v in ("MISSING", "STALE", "INVALID")],
                              checks=statuses)
     return response
@@ -64,7 +66,7 @@ def parser():
     p = Parser(prog="proofrun", allow_abbrev=False,
                description="Review local evidence. For SUMMARY_LIMIT, omit --summary-only for the full result.")
     p.add_argument("--version", action="version", version=f"proofrun {VERSION}")
-    p.add_argument("operation", choices=["verify"])
+    p.add_argument("operation", choices=["verify", "run"])
     p.add_argument("--profile", required=True)
     p.add_argument("--format", choices=["text", "json"], default="text")
     p.add_argument("--summary-only", action="store_true")
@@ -90,6 +92,7 @@ def main(argv=None):
     op = argv[0] if argv and argv[0] in ("verify", "run", "purge") else "verify"
     profile = None
     errors = []
+    partial = []
     statuses = {}
     try:
         args = parser().parse_args(argv)
@@ -99,17 +102,22 @@ def main(argv=None):
         profile = name(args.profile)
         root = Path.cwd()
         spec, policy, state = load(root, profile)
-        current = snapshot(root, spec["ref"], policy["outputs"])
-        statuses = review(spec, policy, state, current)
+        if op == "run":
+            statuses = run(root, spec, policy, state, partial)
+        else:
+            current = snapshot(root, spec["ref"], policy["outputs"])
+            statuses = review(spec, policy, state, current, partial)
     except KeyboardInterrupt:
         return 130
     except Invalid:
         errors.append("PR_INVALID")
+    except Corrupt:
+        errors.append("PR_INVALID_RECORD")
     except Unavailable:
         errors.append("PR_UNAVAILABLE")
     except Exception:
         errors.append("PR_ERROR")
-    response = result(op, profile, statuses, errors, summary)
+    response = result(op, profile, statuses, errors, summary, partial)
     try:
         if sys.stdout is None:
             return 4

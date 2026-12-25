@@ -9,7 +9,8 @@ STATUSES = {"PASS": None, "FAILED": "PR_FAILED", "MISSING": "PR_MISSING",
 COUNTS = "collected executed skipped failed".split()
 HEADER = ("version run_id start_ns check_id snapshot_digest policy_digest policy_version "
           "command_digest runtime_digest environment scope_digest")
-RESULT = "end_ns duration_ns exit_status collected executed skipped failed report_digest status"
+RESULT = ("end_ns duration_ns command_ns exit_status collected executed skipped failed "
+          "report_digest status partial timed_out")
 
 
 def validate(record, key, run_id, complete=True):
@@ -26,7 +27,7 @@ def validate(record, key, run_id, complete=True):
     start = record["start_ns"]
     require(type(start) is int and start > 0)
     if complete:
-        for field in ["duration_ns", "end_ns", *COUNTS]:
+        for field in ["duration_ns", "command_ns", "end_ns", *COUNTS]:
             require(type(record[field]) is int and record[field] >= 0)
         require(start <= record["end_ns"])
         require(record["status"] in ("PASS", "FAILED", "INCOMPLETE", "INVALID", "STALE"))
@@ -36,7 +37,12 @@ def validate(record, key, run_id, complete=True):
         require(report is None or matches(report, "[0-9a-f]{64}"))
         require(record["executed"] + record["skipped"] <= record["collected"])
         require(record["failed"] <= record["collected"])
+        require(type(record["partial"]) is bool)
+        require(type(record["timed_out"]) is bool)
+        if record["timed_out"]:
+            require(record["status"] in ("INCOMPLETE", "INVALID") and code is None)
         if record["status"] == "PASS":
+            require(not record["partial"])
             require(code == 0 and not record["skipped"] and not record["failed"])
             require(record["collected"] == record["executed"])
 
@@ -67,7 +73,7 @@ def attempts(state, key):
         yield record, complete
 
 
-def evaluate(state, expected, check, age, now):
+def evaluate(state, expected, check, age, now, partial):
     latest = None
     for record, complete in attempts(state, expected["check_id"]):
         if record.get("end_ns", record["start_ns"]) > now:
@@ -91,15 +97,19 @@ def evaluate(state, expected, check, age, now):
         count = len(check.get("tests", ()))
         if count != record["executed"] or (count and not record["report_digest"]):
             raise Corrupt()
+    if record["status"] == "FAILED" and record["partial"]:
+        partial.append(expected["check_id"])
     return record["status"]
 
 
-def review(spec, policy, state, snapshot):
+def review(spec, policy, state, snapshot, partial=None):
     statuses = {}
+    if partial is None:
+        partial = []
     for key in spec["required"]:
         try:
             statuses[key] = evaluate(state, identity(spec, policy, key, snapshot),
-                                     policy["checks"][key], spec["max_age_seconds"], time.time_ns())
+                                     policy["checks"][key], spec["max_age_seconds"], time.time_ns(), partial)
         except (Invalid, Corrupt, OSError):
             statuses[key] = "INVALID"
     return statuses
