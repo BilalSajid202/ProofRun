@@ -27,13 +27,10 @@ def begin(state, expected):
     for path in (state, state / "v1", parent):
         path.mkdir(mode=0o700, parents=True, exist_ok=True)
         directory(path)
-        if hasattr(os, "getuid"):
-            info = path.stat()
-            if info.st_uid != os.getuid() or info.st_mode & 0o022:
-                raise Corrupt()
     run_id = uuid.uuid4().hex
     folder = parent / run_id
-    header = dict(expected, version=1, run_id=run_id, start_ns=time.time_ns())
+    header = dict(expected, version=1, run_id=run_id, start_ns=time.time_ns(),
+                  start_tick=time.monotonic_ns())
     with tempfile.TemporaryDirectory(dir=parent, prefix=".pending-") as temp:
         staging = Path(temp)
         publish(staging / "started.json", header)

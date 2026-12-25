@@ -43,6 +43,21 @@ def account(report, nonce, expected, code):
                 partial=not complete)
 
 
+def independent(report, check, nonce, snapshot_id, code):
+    exact(report, "schema_version product operation run_id snapshot_digest tool_version "
+                  "profile_digest verdict coverage_complete")
+    require(type(report["schema_version"]) is int and report["schema_version"] == 1)
+    require(report["product"] == check["kind"] and report["operation"] == "run")
+    require(report["run_id"] == nonce and report["snapshot_digest"] == snapshot_id)
+    require(report["tool_version"] == check["tool_version"])
+    require(report["profile_digest"] == check["profile_digest"])
+    require(report["coverage_complete"] is True)
+    status, verdict = {0: ("PASS", "PASS"), 1: ("FAILED", "FAIL"),
+                       5: ("REVIEW", "REVIEW")}.get(code, (None, None))
+    require(status and report["verdict"] == verdict)
+    return dict(status=status, partial=False, report_digest=digest(report))
+
+
 def docker(folder, *args, timeout=30):
     env = {k: os.environ[k] for k in ("PATH", "SystemRoot", "WINDIR", "TEMP", "TMP")
            if k in os.environ}
@@ -117,7 +132,10 @@ def execute(work, policy, check, nonce, snapshot_id):
             return result
         try:
             report = read(output / "result.json", 8 * 1024**2)
-            result.update(account(report, nonce, check["tests"], code))
+            if check["kind"] == "pytest":
+                result.update(account(report, nonce, check["tests"], code))
+            else:
+                result.update(independent(report, check, nonce, snapshot_id, code))
         except (Invalid, OSError):
             if code == 1:
                 result["status"] = "FAILED"

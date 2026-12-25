@@ -113,7 +113,7 @@ def distinct(items, allow_empty=False):
 
 
 def validate_check(check):
-    exact(check, "kind argv cwd environment", "timeout tests")
+    exact(check, "kind argv cwd environment", "timeout tests tool_version profile_digest")
     args = check["argv"]
     require(type(args) is list and args and all(
         type(x) is str and x and x.isprintable() for x in args))
@@ -124,6 +124,12 @@ def validate_check(check):
         relative(check["cwd"])
     timeout = check.setdefault("timeout", 600)
     require(type(timeout) is int and 1 <= timeout <= 86400)
+    if check["kind"] in ("assertguard", "deployproof"):
+        require("tests" not in check)
+        require(matches(check.get("profile_digest"), "[a-f0-9]{64}"))
+        require(matches(check.get("tool_version"), r"[0-9][a-zA-Z0-9.+_-]{0,62}"))
+        return
+    require("tool_version" not in check and "profile_digest" not in check)
     if check["kind"] == "pytest":
         require(len(args) >= 3 and args[1:3] == ["-m", "pytest"])
         for arg in args[3:]:
@@ -173,5 +179,7 @@ def identity(spec, policy, key, snapshot):
         "command_digest": digest([check["argv"], check["cwd"]]),
         "runtime_digest": digest([policy["image"], policy["inventory"], check["argv"][0]]),
         "environment": check["environment"],
+        "tool_version": check.get("tool_version"),
+        "profile_digest": check.get("profile_digest"),
         "scope_digest": digest([check["kind"], check.get("tests", [])]),
     }

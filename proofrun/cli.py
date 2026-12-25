@@ -7,6 +7,7 @@ from pathlib import Path
 from . import VERSION
 from .config import Corrupt, Invalid, Unavailable, encode, load, name
 from .record import run
+from .retention import purge
 from .evidence import STATUSES, review
 from .snapshot import snapshot
 
@@ -50,7 +51,7 @@ def result(operation, profile=None, statuses=None, errors=(), summary=False, par
         return response
     response["findings"] = findings
     response["scope"] = dict(version=VERSION, profile=profile, requested=list(statuses),
-                             completed=[k for k, v in statuses.items() if v in ("PASS", "FAILED") and k not in partial],
+                             completed=[k for k, v in statuses.items() if v in ("PASS", "FAILED", "REVIEW") and k not in partial],
                              skipped=[k for k, v in statuses.items() if v == "INCOMPLETE" or k in partial],
                              unavailable=[k for k, v in statuses.items() if v in ("MISSING", "STALE", "INVALID")],
                              checks=statuses)
@@ -66,7 +67,9 @@ def parser():
     p = Parser(prog="proofrun", allow_abbrev=False,
                description="Review local evidence. For SUMMARY_LIMIT, omit --summary-only for the full result.")
     p.add_argument("--version", action="version", version=f"proofrun {VERSION}")
-    p.add_argument("operation", choices=["verify", "run"])
+    p.add_argument("operation", choices=["verify", "run", "purge"])
+    p.add_argument("--delete", action="append", metavar="RUN_ID",
+                   help="Delete a listed expired run. Purge defaults to a preview.")
     p.add_argument("--profile", required=True)
     p.add_argument("--format", choices=["text", "json"], default="text")
     p.add_argument("--summary-only", action="store_true")
@@ -77,6 +80,7 @@ def render(response, as_json):
     if as_json:
         return encode(response).decode("ascii")
     lines = [response["verdict"]]
+    lines.extend(response["scope"].get("run_ids", []))
     for key, value in response["scope"]["checks"].items():
         lines.append(f"{key} {value}")
     for item in response["findings"]:
@@ -94,15 +98,20 @@ def main(argv=None):
     errors = []
     partial = []
     statuses = {}
+    ids = []
     try:
         args = parser().parse_args(argv)
         op = args.operation
         if summary and args.format != "json":
             raise Invalid()
+        if args.delete and op != "purge":
+            raise Invalid()
         profile = name(args.profile)
         root = Path.cwd()
         spec, policy, state = load(root, profile)
-        if op == "run":
+        if op == "purge":
+            ids = purge(state, spec["required"], args.delete)
+        elif op == "run":
             statuses = run(root, spec, policy, state, partial)
         else:
             current = snapshot(root, spec["ref"], policy["outputs"])
@@ -118,6 +127,8 @@ def main(argv=None):
     except Exception:
         errors.append("PR_ERROR")
     response = result(op, profile, statuses, errors, summary, partial)
+    if op == "purge" and not summary:
+        response["scope"].update(run_ids=ids, deleted=bool(ids and args.delete))
     try:
         if sys.stdout is None:
             return 4

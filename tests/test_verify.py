@@ -67,7 +67,7 @@ class Project(unittest.TestCase):
         run_id = f"{seq:032x}"
         record = dict(identity(spec, policy, key, snapshot(self.root, "WORKTREE", [])),
                       version=1, start_ns=now, end_ns=now, duration_ns=0, command_ns=0,
-                      partial=False, timed_out=False, exit_status=0,
+                      partial=False, timed_out=False, exit_status=0, start_tick=time.monotonic_ns(),
                       run_id=run_id, collected=0, executed=0, skipped=0, failed=0,
                       report_digest=None, status="PASS")
         record.update(updates)
